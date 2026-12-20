@@ -169,6 +169,7 @@ class SlurmExecutor:
         *,
         method: str | None = None,
         astral_mem_gb: int | None,
+        light_mem_gb: int | None = None,
     ) -> list[JobSpec]:
         """Pure planner (no submitit): ordered JobSpecs, one per (condition, method)
         in topological method order, then a final compact job on all of them.
@@ -184,6 +185,7 @@ class SlurmExecutor:
                 )
         enabled = {m.value for m in methods}
         method_to_dependencies = map_method_to_dependencies(runners)
+        light_mem = _LIGHT_MEM_GB if light_mem_gb is None else light_mem_gb
         specs: list[JobSpec] = []
         method_labels: list[str] = []
 
@@ -204,7 +206,7 @@ class SlurmExecutor:
                     JobSpec(
                         label=label,
                         kind="batch",
-                        mem_gb=heavy_mem if is_heavy else _LIGHT_MEM_GB,
+                        mem_gb=heavy_mem if is_heavy else light_mem,
                         cpus=_HEAVY_CPUS if is_heavy else _LIGHT_CPUS,
                         dep_labels=dep_labels,
                         dep_mode="afterok",
@@ -257,6 +259,7 @@ class SlurmExecutor:
         datasets: Path | None = None,
         resubmits: int = 3,
         astral_mem_gb: int | None = None,
+        light_mem_gb: int | None = None,
         chunk_size: int | None = None,
         dry_run: bool = False,
     ) -> list[JobSpec] | list[Job[None]]:
@@ -279,7 +282,12 @@ class SlurmExecutor:
         if chunk_size is not None:
             conditions = self._chunk(conditions, chunk_size)
         self._write_batches(conditions)
-        plan = self._plan(conditions, method=method, astral_mem_gb=astral_mem_gb)
+        plan = self._plan(
+            conditions,
+            method=method,
+            astral_mem_gb=astral_mem_gb,
+            light_mem_gb=light_mem_gb,
+        )
 
         if dry_run:
             for spec in plan:
