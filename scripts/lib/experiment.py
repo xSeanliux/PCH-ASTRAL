@@ -28,11 +28,22 @@ from pathlib import Path
 
 
 class SimulationParamSetting(BaseModel):
-    model_config = ConfigDict(frozen=True)
+    # forbid: a typo'd key must not silently simulate the baseline.
+    model_config = ConfigDict(frozen=True, extra="forbid")
     poly: Polymorphism
     homoplasy_factor: float
     tree_height: int
     n_chars: int
+    # Mean per-character borrowing factor. None = the base config's Beta as is.
+    borrowing_strength: float | None = Field(None, ge=0, lt=1)
+
+    @property
+    def condition(self) -> str:
+        """Simulated dataset directory name, e.g. `high_0.0_2_1280_b0.9`."""
+        name = f"{self.poly}_{self.homoplasy_factor}_{self.tree_height}_{self.n_chars}"
+        if self.borrowing_strength is None:
+            return name
+        return f"{name}_b{self.borrowing_strength}"
 
 
 class ExperimentSimulationConfig(BaseModel):

@@ -148,9 +148,6 @@ def handle_simulation(config: ExperimentConfig):
     config_folder.mkdir(parents=True, exist_ok=True)
     has_tree = 0 in simulation_config.n_horizontal_edges
     has_network = len(set(simulation_config.n_horizontal_edges) - set([0])) > 0
-    sim_config_factory = SimulationConfigFactory(
-        base_config_path=simulation_config.base_config_dir
-    )
     for params in track(
         simulation_config.simulation_params,
         description="Generating configuration files...",
@@ -161,11 +158,14 @@ def handle_simulation(config: ExperimentConfig):
             "min_tree_height": params.tree_height,
             "homoplasy_factor": params.homoplasy_factor,
         }
-        sim_config_factory.update_params(
+        # One factory per condition, so no parameter leaks into the next.
+        sim_config_factory = SimulationConfigFactory(
+            base_config_path=simulation_config.base_config_dir,
             poly_level=params.poly,
             character_count=params.n_chars,
             min_tree_height=params.tree_height,
             homoplasy_factor=params.homoplasy_factor,
+            borrowing_strength=params.borrowing_strength,
         )
 
         if has_tree:
@@ -176,6 +176,7 @@ def handle_simulation(config: ExperimentConfig):
                     **config_key,
                     "do_borrowing": False,
                     "path": str(o_path),
+                    "borrowing_strength": params.borrowing_strength,
                 }
             )
             param_and_borrowing_to_config[(params, False)] = o_path
@@ -187,6 +188,7 @@ def handle_simulation(config: ExperimentConfig):
                     **config_key,
                     "do_borrowing": True,
                     "path": str(o_path),
+                    "borrowing_strength": params.borrowing_strength,
                 }
             )
             param_and_borrowing_to_config[(params, True)] = o_path
@@ -219,13 +221,11 @@ def handle_simulation(config: ExperimentConfig):
             "model_tree": treenum,
             "replica": replica,
         }
-        output_dir = (
-            sim_data_dir
-            / f"{param.poly}_{param.homoplasy_factor}_{param.tree_height}_{param.n_chars}"
-        )
+        output_dir = sim_data_dir / param.condition
         output_dir.mkdir(parents=True, exist_ok=True)
         output_path = output_dir / f"sim_{n_horizontal}_{treenum}_{replica}.csv"
         config_path = param_and_borrowing_to_config[(param, n_horizontal > 0)]
+        # borrowing_strength is not in the key, so strengths share seeds.
         seed = stable_hash_dict(registry_key)
         arglist = [
             "java",
@@ -258,6 +258,7 @@ def handle_simulation(config: ExperimentConfig):
             {
                 **registry_key,
                 "path": str(output_path),
+                "borrowing_strength": param.borrowing_strength,
             }
         )
     sim_data_registry_pl = pl.DataFrame(

@@ -31,7 +31,7 @@ Base trees (`horizontal_edges = 0`) and networks. `handle_score` reads the `0` r
 
 ## `config_registry`
 
-`simulation_data/config_registry.csv` · writer `handle_simulation` · `CONFIG_REGISTRY_SCHEMA` · key `(poly_level, character_count, min_tree_height, homoplasy_factor, do_borrowing)`
+`simulation_data/config_registry.csv` · writer `handle_simulation` · `CONFIG_REGISTRY_SCHEMA` · key `(poly_level, character_count, min_tree_height, homoplasy_factor, do_borrowing, borrowing_strength)`
 
 | Column | Type | Meaning |
 |---|---|---|
@@ -40,11 +40,12 @@ Base trees (`horizontal_edges = 0`) and networks. `handle_score` reads the `0` r
 | `min_tree_height` | Int64 | Minimum tree height. |
 | `homoplasy_factor` | Float64 | Homoplasy. |
 | `do_borrowing` | Boolean | Config used for networks. |
-| `path` | String | Generated simulator config. |
+| `path` | String | Generated simulator config: `configs/{poly}_{homoplasy}_{height}_{chars}[_b{x}]_{borrowing,noborrowing}.csv`. |
+| `borrowing_strength` | Float64 | Mean per-character borrowing factor `x`; null = the base config's. |
 
 ## `simulated_data_registry`
 
-`simulation_data/simulated_data_registry.csv` · writer `handle_simulation` · `SIMULATED_DATA_REGISTRY_SCHEMA` · key = the four config columns + `(horizontal_edges, model_tree, replica)`
+`simulation_data/simulated_data_registry.csv` · writer `handle_simulation` · `SIMULATED_DATA_REGISTRY_SCHEMA` · key = the four config columns + `(horizontal_edges, model_tree, replica, borrowing_strength)`
 
 One row per dataset CSV. Inference input.
 
@@ -53,7 +54,10 @@ One row per dataset CSV. Inference input.
 | `poly_level`, `character_count`, `min_tree_height`, `homoplasy_factor` | as in `config_registry` | Sim config key. |
 | `horizontal_edges`, `model_tree` | Int64 | Model graph key. |
 | `replica` | Int64 | Replicate number. |
-| `path` | String | Dataset CSV. Becomes `dataset_id`. |
+| `path` | String | Dataset CSV: `simulated_data/{poly}_{homoplasy}_{height}_{chars}[_b{x}]/sim_{edges}_{tree}_{replica}.csv`. Becomes `dataset_id`. |
+| `borrowing_strength` | Float64 | As in `config_registry`. Not in the seed. |
+
+Registries without `borrowing_strength` read as null: no migration needed.
 
 ## `inference_registry`
 

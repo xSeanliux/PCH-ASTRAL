@@ -1,0 +1,52 @@
+# network_1280 with strong borrowing: 30 taxa + OUT, 1-3 contact events, 16 trees x 2 replicas; homoplasy 0.0.
+# P(borrow) averages 0.9 (factor 0.9 x edge strength 1.0), against ~0.11 there.
+# No h=0: strength cannot affect a tree, so network_1280 is the baseline.
+# BROOQS and NetCS expand the tob_qmc tree of blobs; CAMUS searches from each guide tree.
+experiment_folder: experiments/network_1280_strong
+simulation:
+  n_taxa: 30
+  outgroup_label: OUT # the tree of blobs and the network are rooted on it
+  n_horizontal_edges:
+    - 1
+    - 2
+    - 3
+  n_trees: 16
+  n_replicas: 2
+  base_config_dir: data/base_configs
+  base_trees_file: data/trees.txt
+  base_networks_dir: data/base_networks_strength_1 # every edge strength 1.0
+  simulation_params:
+    - poly: high
+      homoplasy_factor: 0.0
+      tree_height: 2
+      n_chars: 1280
+      borrowing_strength: 0.9 # mean per-character factor; base config: 1/3
+
+methods:
+  # tree methods
+  w_tree_qmc: {}   # default norm_atax=2 (N2)
+  astral_3:
+    is_exact: False
+    bipartition_strategies: []
+  wastral: {}
+  # TOB
+  tob_qmc:
+    alpha: 0.01 # 1e-7 finds no blob: ~20 PCH-W quartets per 4-taxon set
+    # three_fix_one_alter: true by default (the paper's search)
+  # network methods
+  brooqs: {}
+  netcs: {}
+  camus:
+    outgroup_label: OUT
+    guide_trees:
+      - pch_astral3
+      - pch_w_tree_qmc # rare polytomies resolved arbitrarily
+      - pch_wastral
+      - true_tree
+  camus_bidirectional: # CAMUS -B: each event adds edges both ways
+    outgroup_label: OUT
+    guide_trees:
+      - pch_astral3
+      - pch_w_tree_qmc # rare polytomies resolved arbitrarily
+      - pch_wastral
+      - true_tree

@@ -40,6 +40,8 @@ uv run pch experiment score "$YAML"        # 3. FN/FP             -> inference_d
 uv run pch experiment status "$YAML"       # 4. counts by method
 ```
 
+Keep step 1's CSVs: network datasets are not reproducible from their seed (`experiments/README.md`, which also covers borrowing strength).
+
 Step 2 runs every method enabled under the YAML's `methods:` block for every dataset in the sim registry and writes the **generic** registry (one row per dataset×method, keyed by `dataset_id` = the input CSV path). Methods run in dependency order automatically (MP4/GA before ASTRAL3). Inference is source-agnostic — no sim keys, no scoring inline. Step 3 (`pch experiment score`) recovers the model tree via the join and writes FN/FP to `scores.csv`.
 
 ### Analyze — join the three tables

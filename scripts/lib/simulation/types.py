@@ -16,8 +16,10 @@ CONFIG_SCHEMA_T: pl.Schema = pl.Schema(
         "sigma_het": Float64,
         "dlc_is_individual": String,
         "height_factor": Int64,
-        "alpha_trm_site": Int64,
-        "beta_trm_site": Int64,
+        # Beta(alpha, beta) of the borrowing factor; -1,-1 = never borrows. String
+        # keeps the base text verbatim (10, not 10.0) and allows fractions.
+        "alpha_trm_site": String,
+        "beta_trm_site": String,
         "h_root": Float64,
         "h_factor": Float64,
         "birth_rate": Int64,
@@ -26,6 +28,19 @@ CONFIG_SCHEMA_T: pl.Schema = pl.Schema(
     }
 )
 
+# alpha + beta of every borrowing class in data/base_configs.
+BORROWING_CONCENTRATION = 30
+
+
+def get_borrowing_beta(strength: float) -> tuple[str, str]:
+    """(alpha, beta) with mean `strength`; -1,-1 (never borrows) at 0."""
+    if strength == 0:
+        return "-1", "-1"
+    # .10g drops float noise, e.g. 30 * (1 - 0.7) = 9.000000000000002.
+    alpha = BORROWING_CONCENTRATION * strength
+    beta = BORROWING_CONCENTRATION * (1 - strength)
+    return f"{alpha:.10g}", f"{beta:.10g}"
+
 
 class SimulationConfigFactory:
     poly_level: Polymorphism = Polymorphism.HIGH
@@ -33,6 +48,7 @@ class SimulationConfigFactory:
     min_tree_height: int
     homoplasy_factor: float
     do_borrowing: bool
+    borrowing_strength: float | None
     base_configs: Path
 
     def __init__(
@@ -43,6 +59,7 @@ class SimulationConfigFactory:
         min_tree_height: int = 4,
         homoplasy_factor: float = 0.1,
         do_borrowing: bool = False,
+        borrowing_strength: float | None = None,
     ):
         assert base_config_path.is_dir(), (
             f"Expected base_configs to be a directory. Found {base_config_path=}"
@@ -53,6 +70,8 @@ class SimulationConfigFactory:
         self.min_tree_height = min_tree_height
         self.homoplasy_factor = homoplasy_factor
         self.do_borrowing = do_borrowing
+        # Not in update_params: None there means "keep", here "base config's Beta".
+        self.borrowing_strength = borrowing_strength
 
     def update_params(
         self,
@@ -80,10 +99,13 @@ class SimulationConfigFactory:
         if do_borrowing is not None:
             self.do_borrowing = do_borrowing
 
+    def _get_borrowing_str(self) -> str:
+        return "borrowing" if self.do_borrowing else "noborrowing"
+
     def _to_polars_df(self) -> pl.DataFrame:
-        borrowing_str = "borrowing" if self.do_borrowing else "noborrowing"
         base_config_path = (
-            self.base_configs / f"{self.poly_level.value}_{borrowing_str}.csv"
+            self.base_configs
+            / f"{self.poly_level.value}_{self._get_borrowing_str()}.csv"
         )
         assert base_config_path.is_file(), (
             f"Could not find file at {str(base_config_path)}"
@@ -116,6 +138,19 @@ class SimulationConfigFactory:
             pl.lit(self.homoplasy_factor).alias("h_root"),
             pl.col("column").alias("character_class"),
         ).drop(["column"])
+        if self.borrowing_strength is not None:
+            alpha, beta = get_borrowing_beta(self.borrowing_strength)
+            is_borrowing = pl.col("alpha_trm_site").cast(Float64) > 0
+            transposed = transposed.with_columns(
+                pl.when(is_borrowing)
+                .then(pl.lit(value))
+                .otherwise(pl.col(column))
+                .alias(column)
+                for column, value in (
+                    ("alpha_trm_site", alpha),
+                    ("beta_trm_site", beta),
+                )
+            )
         reconstructed = transposed.transpose(include_header=True)
         reconstructed = reconstructed.rename(reconstructed.to_dicts()[-1]).rename(
             {"character_class": ""}
@@ -125,7 +160,10 @@ class SimulationConfigFactory:
         return reconstructed
 
     def _get_out_file_name(self) -> str:
-        return f"{self.poly_level.value}_{self.homoplasy_factor}_{self.min_tree_height}_{self.character_count}.csv"
+        name = f"{self.poly_level.value}_{self.homoplasy_factor}_{self.min_tree_height}_{self.character_count}"
+        if self.borrowing_strength is not None:
+            name += f"_b{self.borrowing_strength}"
+        return f"{name}_{self._get_borrowing_str()}.csv"
 
     def to_csv(self, out_dir: Path) -> Path:
         assert out_dir.is_dir, f"{str(out_dir)} is not a directory"
