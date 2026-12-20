@@ -75,5 +75,14 @@ for cfactor in ${C_FACTORS[@]}; do
 done
 rm current_tree.txt
 ```
+### Base networks
+`base_networks/net{h}-{tree}.txt`: line 1 is the base tree; each other line is a contact edge, `cladeA;cladeB;time;strength`.
+
+`base_networks_strength_1/` is the same with every strength 1.0. Regenerate it from the repo root:
+
+```bash
+mkdir -p data/base_networks_strength_1 && cp data/base_networks/net*.txt data/base_networks_strength_1/ && sed -i 's/;[^;]*$/;1.0/' data/base_networks_strength_1/net*.txt
+```
+
 ### Indo-European Data 
 All our Indo-European data can be found in `rt_2025_poly_screened_lv_1.csv`. The column `weight` is `50` for starred characters and `1` otherwise.

@@ -18,6 +18,7 @@ CONFIG_REGISTRY_SCHEMA = pl.Schema(
         **CONFIG_KEY,
         "do_borrowing": Boolean,
         "path": String,
+        "borrowing_strength": Float64,  # last: older registries lack it
     }
 )
 
@@ -34,7 +35,13 @@ MODEL_GRAPH_REGISTRY = pl.Schema(
 )
 
 SIMULATED_DATA_REGISTRY_SCHEMA = pl.Schema(
-    {**CONFIG_KEY, **MODEL_NETWORK_KEY, "replica": Int64, "path": String},
+    {
+        **CONFIG_KEY,
+        **MODEL_NETWORK_KEY,
+        "replica": Int64,
+        "path": String,
+        "borrowing_strength": Float64,  # last: older registries lack it
+    },
 )
 
 INFERENCE_REGISTRY_SCHEMA = pl.Schema(

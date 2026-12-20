@@ -26,7 +26,7 @@ def test_out_file_name(tmp_path: Path):
         min_tree_height=44,
         character_count=320,
     )
-    assert scf._get_out_file_name() == "veryhigh_123_44_320.csv"
+    assert scf._get_out_file_name() == "veryhigh_123_44_320_noborrowing.csv"
 
 
 def test_update_params_keeps_falsy_values(tmp_path: Path):
@@ -95,3 +95,69 @@ def test_to_polars_valid():
         transposed["h_root"], pl.Series([7122.0] * len(transposed)), check_names=False
     )
     assert transposed.select(pl.col("height_factor")).min().item() == 6
+
+
+BASE_CONFIGS = Path("data/base_configs")
+
+
+def _read_beta(
+    tmp_path: Path, strength: float | None, do_borrowing: bool = True
+) -> tuple[list[str], list[str]]:
+    """The written (alpha, beta) rows, as text."""
+    path = SimulationConfigFactory(
+        base_config_path=BASE_CONFIGS,
+        do_borrowing=do_borrowing,
+        borrowing_strength=strength,
+    ).to_csv(tmp_path)
+    rows = {
+        line.split(",")[0]: line.split(",")[1:]
+        for line in path.read_text().splitlines()
+    }
+    return rows["alpha_trm_site"], rows["beta_trm_site"]
+
+
+@pytest.mark.parametrize(
+    "strength, alpha, beta",
+    [
+        (None, "10", "20"),
+        (0.0, "-1", "-1"),
+        (0.25, "7.5", "22.5"),
+        (0.7, "21", "9"),  # 30 * (1 - 0.7) = 9.000000000000002
+        (0.9, "27", "3"),
+    ],
+)
+def test_borrowing_strength_sets_only_borrowing_classes(
+    tmp_path: Path, strength: float | None, alpha: str, beta: str
+):
+    # The first two classes carry the -1 sentinel.
+    assert _read_beta(tmp_path, strength) == (
+        ["-1"] * 2 + [alpha] * 12,
+        ["-1"] * 2 + [beta] * 12,
+    )
+
+
+def test_borrowing_strength_leaves_noborrowing_config_alone(tmp_path: Path):
+    assert _read_beta(tmp_path, 0.9, do_borrowing=False) == (["-1"] * 14, ["-1"] * 14)
+
+
+def test_every_config_gets_its_own_file_name():
+    names = [
+        SimulationConfigFactory(
+            base_config_path=BASE_CONFIGS,
+            min_tree_height=2,
+            character_count=1280,
+            homoplasy_factor=0.0,
+            do_borrowing=do_borrowing,
+            borrowing_strength=strength,
+        )._get_out_file_name()
+        for strength in (None, 0.0, 0.9)
+        for do_borrowing in (True, False)
+    ]
+    assert names == [
+        "high_0.0_2_1280_borrowing.csv",
+        "high_0.0_2_1280_noborrowing.csv",
+        "high_0.0_2_1280_b0.0_borrowing.csv",
+        "high_0.0_2_1280_b0.0_noborrowing.csv",
+        "high_0.0_2_1280_b0.9_borrowing.csv",
+        "high_0.0_2_1280_b0.9_noborrowing.csv",
+    ]

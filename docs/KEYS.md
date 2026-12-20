@@ -11,6 +11,7 @@ The main join keys of this dataset are:
     - min tree height (int) 
     - homoplasy factor (float) 
     - no. characters 
+    - borrowing strength (float, null = base config's): mean per-character borrowing factor. Not in the seed. Edge strengths are in the network files, not in any key.
 
 3. Dataset config key: uniquely determines each _dataset_ that is used, and each maps to a single CSV file.
     - dataset key 

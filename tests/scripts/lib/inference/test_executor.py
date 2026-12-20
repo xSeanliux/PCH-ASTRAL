@@ -79,6 +79,13 @@ def test_tiers_and_astral_mem(tmp_path: Path):
     assert mp.tier == "light" and mp.mem_gb < a3.mem_gb
 
 
+def test_light_mem_override(tmp_path: Path):
+    plan = _plan(tmp_path, astral_mem_gb=None, light_mem_gb=48)
+    mp = next(s for s in plan if s.method == "mp")
+    a3 = next(s for s in plan if s.method == "pch_astral3")
+    assert mp.mem_gb == 48 and a3.mem_gb == 64  # heavy unaffected
+
+
 def test_compact_depends_on_all_methods(tmp_path: Path):
     plan = _plan(tmp_path, astral_mem_gb=None)
     compact = plan[-1]
