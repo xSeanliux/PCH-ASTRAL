@@ -52,7 +52,7 @@ One abstract `Runner[ConfigT]` for tree and network methods (`runners/base.py`).
 | `suffix` | Tells apart runs of one method on one dataset (`None` = bare stem). |
 | `get_run_name(stem)` | `stem`, or `stem.suffix`. |
 | `build_argv(...)` | The command `execute` runs. |
-| `execute(..., log_file)` | What `api.infer` calls; returns the exit code. Default runs `build_argv`; override to post-process (CAMUS and SNaQ write their family CSVs). An exception fails the run, traceback in the log. |
+| `execute(..., log_file)` | What `api.infer` calls; returns the exit code. Default runs `build_argv`; override to post-process (CAMUS, CATNIP and SNaQ write their family CSVs). An exception fails the run, traceback in the log. |
 | `get_dependencies()` | Methods whose output it consumes. Methods, not runners: the gate is on method names. |
 | `get_log_path` | Static. |
 | `get_point_estimate_path` | Static. One tree or network, or `None` if the method has no single estimate. |
@@ -65,13 +65,14 @@ Path getters are static so other code can look a method up without a runner, e.g
 |---|---|---|
 | tree (`mp`, `ga`, `pch_*`, `tob_qmc`) | tree file (`tob_qmc`: a tree of blobs) | tree set, if any |
 | network (`camus`) | `None` (picking k is analysis) | `CAMUS/networks/<name>.family.csv`, one row per k |
+| network (`catnip`) | `None` (as `camus`) | `CATNIP/networks/<name>.family.csv`, one row per k |
 | network (`snaq`) | best network, `SNAQ/networks/<name>.net` (Rich newick) | `SNAQ/networks/<name>.family.csv` |
 | network (`brooqs`) | its one network, `BROOQS/networks/<name>.net` (eNewick) | `None` (one network; scored on the point estimate) |
 | network (`netcs`) | its one network, `NETCS/networks/<name>.net` (eNewick, rerooted on the outgroup if it can be) | `None` (one network; scored on the point estimate) |
 
 ### Fan-out
 
-One config may yield several runners. `GuidedNetworkConfig.get_runners()` (CAMUS, SNaQ) returns one `GuidedNetworkRunner` (guide, suffix, dependency) per guide, each with a single-guide config, its own `hash_config`, and output name `<stem>.<guide>`. `experiment status` counts each as `<method>.<guide>`.
+One config may yield several runners. `GuidedNetworkConfig.get_runners()` (CAMUS, CATNIP, SNaQ) returns one `GuidedNetworkRunner` (guide, suffix, dependency) per guide, each with a single-guide config, its own `hash_config`, and output name `<stem>.<guide>`. `experiment status` counts each as `<method>.<guide>`.
 
 ### Guide trees
 
@@ -82,7 +83,7 @@ A guide is a tree *method* or `true_tree`; there is no separate guide enum (`mod
 | a tree method | that method; the network method reads its point estimate |
 | `true_tree` | none; the simulation base tree |
 
-SNaQ takes `SNAQ_GUIDE_TREES`, every guide but `tob_qmc`: `snaq!` resolves polytomies and unroots its start tree, but a tree of blobs' polytomies are blobs. CAMUS takes `CAMUS_GUIDE_TREES`; `mp` and `ga` are rejected at config load: it needs a rooted binary tree (`spec/camus/inference.md`); `pch_w_tree_qmc`'s rare polytomy is resolved arbitrarily. Each config's `supported_guides` is checked at load. A guide names a method, not a config: `MethodConfig` holds one config per method.
+SNaQ takes `SNAQ_GUIDE_TREES`, every guide but `tob_qmc`: `snaq!` resolves polytomies and unroots its start tree, but a tree of blobs' polytomies are blobs. CAMUS and CATNIP take `CAMUS_GUIDE_TREES`: `mp` and `ga` are rejected at config load, as both methods need a rooted binary tree (`spec/camus/inference.md`); `pch_w_tree_qmc`'s rare polytomy is resolved arbitrarily. Each config's `supported_guides` is checked at load. A guide names a method, not a config: `MethodConfig` holds one config per method.
 
 Not a guide: BROOQS's tree of blobs is a fixed dependency on `tob_qmc` (`BrooqsRunner.get_dependencies`), no config field.
 
@@ -138,7 +139,7 @@ inference_data/
 ├─ manifest.json                       # registry.init/finalize_manifest
 ├─ shards/{job}.jsonl                  # registry.write_result; removed by compact
 ├─ batches/<cond>.txt, spec.snapshot.*.yaml   # SlurmExecutor
-└─ <cond>/<METHOD>/{trees,logs}/       # runner paths; CAMUS{,_BIDIRECTIONAL}/{networks,logs}/
+└─ <cond>/<METHOD>/{trees,logs}/       # runner paths; {CAMUS{,_BIDIRECTIONAL},CATNIP}/{networks,logs}/
 ```
 
 ## Invariants
@@ -160,11 +161,11 @@ inference_data/
 | Network method | Same, member in `NetworkInferenceMethod`; `get_group_estimate_path` returns a family CSV (`NETWORK_FAMILY_SCHEMA`). |
 | Fan-out | Have the config's `get_runners()` return several runners; give each a distinct config and `suffix`. |
 | Dependency | Override `get_dependencies()`; nothing else to order. |
-| Guide tree | Any `TreeInferenceMethod` is in `GUIDE_TREES`; for CAMUS also add it to `CAMUS_GUIDE_TREES` (`model/guide_tree.py`) if it emits a rooted binary tree. |
+| Guide tree | Any `TreeInferenceMethod` is in `GUIDE_TREES`; for CAMUS and CATNIP also add it to `CAMUS_GUIDE_TREES` (`model/guide_tree.py`) if it emits a rooted binary tree. |
 | Registry table | Schema in `py/cli/schemata.py`; writer reusing the `registry.py` shard/compact pattern; section in `SCHEMAS.md`. |
 
 Also document the shell contract in `SCRIPT_CONTRACTS.md` and add tests mirroring `tests/scripts/lib/inference/`. Field-name tables and hand-ordering do not exist; order comes from `get_dependencies()`.
 
 ## Shell primitives
 
-`api.infer` runs `scripts/sh/run{MP4,GA,ASTRAL3}.sh` (and `runCAMUS.sh`). Env: `$PCH_SCRATCH`, `$PCH_ASTRAL_XMX` (default `8g`). ASTRAL3's output folder name is single-sourced in `ASTRAL3Runner.VARIANT` and passed with `-V`.
+`api.infer` runs `scripts/sh/run{MP4,GA,ASTRAL3}.sh` (and `runCAMUS.sh`, `runCATNIP.sh`). Env: `$PCH_SCRATCH`, `$PCH_ASTRAL_XMX` (default `8g`). ASTRAL3's output folder name is single-sourced in `ASTRAL3Runner.VARIANT` and passed with `-V`.

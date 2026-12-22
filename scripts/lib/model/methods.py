@@ -18,6 +18,7 @@ class TreeInferenceMethod(InferenceMethod):
 class NetworkInferenceMethod(InferenceMethod):
     CAMUS = "camus"
     CAMUS_BIDIRECTIONAL = "camus_bidirectional"
+    CATNIP = "catnip"
     SNAQ = "snaq"
     BROOQS = "brooqs"
     NETCS = "netcs"

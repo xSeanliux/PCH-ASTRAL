@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from scripts.lib.experiment import (
     BrooqsConfig,
     CamusConfig,
+    CatnipConfig,
     NetcsConfig,
     RunnableConfig,
     SnaqConfig,
@@ -23,7 +24,11 @@ BOTH = ["PCH_W", "PCH_W_N"]
 
 @pytest.mark.parametrize(
     ("config_class", "extra"),
-    [(CamusConfig, {"outgroup_label": "OUT"}), (SnaqConfig, {})],
+    [
+        (CamusConfig, {"outgroup_label": "OUT"}),
+        (CatnipConfig, {"outgroup_label": "OUT"}),
+        (SnaqConfig, {}),
+    ],
 )
 def test_guided_runs_every_guide_and_strategy(
     config_class: type[RunnableConfig], extra: dict[str, str]

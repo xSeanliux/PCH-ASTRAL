@@ -10,6 +10,7 @@ from scripts.lib.pch import (
     PCH_W,
     PCH_W_N,
     print_quartets_for_astral3,
+    print_quartets_for_catnip,
     print_quartets_for_qfm,
     print_quartets_for_wastral,
 )
@@ -84,6 +85,24 @@ def test_print_quartets_for_wastral(test_print_quartets: Counter[Quartet]):
 2
 1
 """.strip()
+    )
+
+
+def test_print_quartets_for_catnip():
+    quartets = Counter(
+        {
+            Quartet(("a", "e", "b", "c")): 1,  # last taxon e: after every a-d set
+            Quartet(("a", "b", "c", "d")): 2,
+            Quartet(("b", "d", "a", "c")): 3,
+            Quartet(("b", "c", "d", "a")): 4,
+        }
+    )
+    file = StringIO()
+    print_quartets_for_catnip(quartets, file)
+    assert file.getvalue() == (
+        "t0,t1,t2,t3,c0,c1,c2,n_loci,constraint\n"
+        "a,b,c,d,2,3,4,10,-1\n"
+        "a,b,c,e,0,0,1,10,-1\n"
     )
 
 

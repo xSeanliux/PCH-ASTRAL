@@ -16,7 +16,7 @@ SNAQ_GUIDE_TREES: Final[frozenset[GuideTree]] = GUIDE_TREES - {
 }
 
 # Rooted binary only. mp is a majority consensus (polytomies) and ga is unrooted;
-# CAMUS rejects both. TREE-QMC's rare polytomy is resolved arbitrarily
+# CAMUS and CATNIP reject both. TREE-QMC's rare polytomy is resolved arbitrarily
 # (`scripts/py/guide_tree.py`).
 CAMUS_GUIDE_TREES: Final[frozenset[GuideTree]] = frozenset(
     {

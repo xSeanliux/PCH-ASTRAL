@@ -8,9 +8,9 @@ inference_data/network_scores.csv. A key
 already in the file is kept, failed and timed-out rows included: a slow network
 stays visible and is not retried every run. Never touches inference rows.
 
-A semi-directed network (all but CAMUS and
-CAMUS bidirectional) not rooted on its dataset's outgroup is not
-scored: null rates, status ok. CAMUS output is rooted: always scored.
+A semi-directed network (all but CAMUS,
+CAMUS bidirectional and CATNIP) not rooted on its dataset's outgroup is not
+scored: null rates, status ok. Those three are rooted: always scored.
 """
 
 import subprocess
@@ -49,6 +49,7 @@ from scripts.py.cli.schemata import (
 ROOTED_OUTPUT_METHODS = {
     NetworkInferenceMethod.CAMUS.value,
     NetworkInferenceMethod.CAMUS_BIDIRECTIONAL.value,
+    NetworkInferenceMethod.CATNIP.value,
 }
 
 KEY_COLUMNS = ["dataset_id", "method", "config_hash", "edges_added"]

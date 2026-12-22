@@ -68,7 +68,7 @@ One row per **successful** run; failures and blocks are never rows. Last-writer-
 | `config_hash` | String | sha256 of the method config JSON (`hash_config`). |
 | `method_config_json` | String | The config that was hashed. |
 | `runtime_seconds` | Float64 | Wall time. |
-| `point_estimate_newick` | String | Tree, or network (SNaQ, BROOQS, NetCS), inline. Empty when the method has no point estimate (CAMUS). |
+| `point_estimate_newick` | String | Tree, or network (SNaQ, BROOQS, NetCS), inline. Empty when the method has no point estimate (CAMUS, CATNIP). |
 | `group_estimate_path` | String | The set file (trees) or family CSV (networks, see [network family](#network-family-csv)); null if none. |
 | `consensus_method` | String | How the set collapsed to the point estimate; null if none. |
 | `status` | String | Always `ok`. |
@@ -95,7 +95,7 @@ Join to the registry on the three key columns.
 
 ## Network family CSV
 
-`<cond>/<METHOD>/networks/<name>.family.csv` · writer the method's `Runner.execute` (`CamusRunner` via `camus_to_family`, `SnaqRunner` via `snaq_to_family`) · `NETWORK_FAMILY_SCHEMA` · one row per network
+`<cond>/<METHOD>/networks/<name>.family.csv` · writer the method's `Runner.execute` (`CamusRunner` via `camus_to_family`, `CatnipRunner` via `catnip_to_family`, `SnaqRunner` via `snaq_to_family`) · `NETWORK_FAMILY_SCHEMA` · one row per network
 
 A network run's `group_estimate_path`. The tool's raw output stays beside it.
 
@@ -105,9 +105,9 @@ A network method with no family (BROOQS, NetCS) is scored on its point estimate:
 |---|---|---|
 | `edges_added` | Int64 | Reticulation edges in the network. `camus_bidirectional`: contact events (its k), up to two hybrids each; compare to h, not 2h (ADR 0001). |
 | `network_newick` | String | As the tool wrote it, lengths and γ kept; stripped only at scoring, which also renumbers 0-indexed hybrids. |
-| `is_best` | Boolean | The method's own pick by its own objective, not by accuracy: at most one per `edges_added` in a family (one run). CAMUS: every row (each k's optimum); SNaQ: lowest `-loglik` consistent with the outgroup, or none (see below). |
+| `is_best` | Boolean | The method's own pick by its own objective, not by accuracy: at most one per `edges_added` in a family (one run). CAMUS, CATNIP: every row (each k's optimum); SNaQ: lowest `-loglik` consistent with the outgroup, or none (see below). |
 
-Method-specific columns may follow: CAMUS `quartet_satisfied_percent`; SNaQ `neg_loglik`.
+Method-specific columns may follow: CAMUS `quartet_satisfied_percent`; CATNIP `signed_quartet_gain`; SNaQ `neg_loglik`.
 
 SNaQ only: it fits unrooted quartet CFs, so its networks are semi-directed (root not identifiable), and cluster scoring is root-dependent. Pipeline:
 
@@ -118,7 +118,7 @@ SNaQ only: it fits unrooted quartet CFs, so its networks are semi-directed (root
 
 NetCS only: no family. Its `.net` is rerooted on the outgroup; if a hybrid is above the outgroup it cannot be, and is kept as NetCS wrote it (then not scored, see `network_scores`). It may keep polytomies (blobs of degree < 5).
 
-Trees root on any edge; CAMUS, BROOQS and PhyloNet output rooted networks.
+Trees root on any edge; CAMUS, CATNIP, BROOQS and PhyloNet output rooted networks.
 
 ## `network_scores`
 

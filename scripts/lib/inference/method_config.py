@@ -9,6 +9,7 @@ from scripts.lib.experiment import (
     BrooqsConfig,
     CamusBidirectionalConfig,
     CamusConfig,
+    CatnipConfig,
     GAConfig,
     MP4Config,
     NetcsConfig,
@@ -35,6 +36,7 @@ METHOD_TO_CONFIG_CLASS: dict[InferenceMethod, type[RunnableConfig]] = {
     NetworkInferenceMethod.NETCS: NetcsConfig,
     NetworkInferenceMethod.CAMUS: CamusConfig,
     NetworkInferenceMethod.CAMUS_BIDIRECTIONAL: CamusBidirectionalConfig,
+    NetworkInferenceMethod.CATNIP: CatnipConfig,
     NetworkInferenceMethod.SNAQ: SnaqConfig,
 }
 

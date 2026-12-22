@@ -92,7 +92,7 @@ def _config(folder: Path, methods: dict | None = None) -> dict:
     }
 
 
-@pytest.mark.parametrize("field", ["camus", "camus_bidirectional"])
+@pytest.mark.parametrize("field", ["camus", "camus_bidirectional", "catnip"])
 def test_camus_outgroup_must_match_the_simulation(field: str):
     camus = {"guide_trees": ["true_tree"], "outgroup_label": "OTHER"}
     cfg = _config(Path("."), methods={field: camus})

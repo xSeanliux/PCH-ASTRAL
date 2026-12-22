@@ -1,3 +1,4 @@
+import csv
 import sys
 from pathlib import Path
 from collections import defaultdict, Counter
@@ -119,6 +120,28 @@ def print_quartets_for_wastral(
     for q, w in sorted(quartets.items()):
         quartet_file.write(f"{str(q)};\n")
         weight_file.write(f"{w}\n")
+
+
+def print_quartets_for_catnip(quartets: Counter[Quartet], file: TextIO = sys.stdout):
+    """Write CATNIP's count table, byte for byte as its `camus-count` would.
+
+    One row per 4-taxon set with a quartet: taxa a < b < c < d, the counts of ab|cd,
+    ac|bd and ad|bc, then the total over all sets (its "number of gene trees").
+
+    :param quartets: Quartet counts.
+    :param file: Output stream.
+    """
+    taxa_to_counts: dict[tuple[Taxon, ...], list[int]] = defaultdict(lambda: [0, 0, 0])
+    for q, w in quartets.items():
+        taxa = tuple(sorted(q.taxon_set))
+        # Quartets are normalised, so the second taxon is the smallest one's sister.
+        taxa_to_counts[taxa][taxa.index(q._quartet[1]) - 1] += w
+    n_quartets = quartets.total()
+    writer = csv.writer(file, lineterminator="\n")
+    writer.writerow(["t0", "t1", "t2", "t3", "c0", "c1", "c2", "n_loci", "constraint"])
+    # CATNIP requires this order: by last taxon, then third, ...
+    for taxa in sorted(taxa_to_counts, key=lambda taxa: taxa[::-1]):
+        writer.writerow([*taxa, *taxa_to_counts[taxa], n_quartets, -1])
 
 
 def print_quartets_for_qfm(quartets: Counter[Quartet], file: TextIO = sys.stdout):

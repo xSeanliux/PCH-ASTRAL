@@ -17,6 +17,7 @@ from scripts.lib.inference.runners.astral3 import ASTRAL3Runner
 from scripts.lib.inference.runners.base import Runner
 from scripts.lib.inference.runners.brooqs import BrooqsRunner
 from scripts.lib.inference.runners.camus import CamusBidirectionalRunner, CamusRunner
+from scripts.lib.inference.runners.catnip import CatnipRunner
 from scripts.lib.inference.runners.ga import GARunner
 from scripts.lib.inference.runners.mp4 import MP4Runner
 from scripts.lib.inference.runners.netcs import NetcsRunner
@@ -205,6 +206,12 @@ class CamusBidirectionalConfig(CamusConfig):
     runner_class: ClassVar[type[Runner[BaseModel]]] = CamusBidirectionalRunner
 
 
+class CatnipConfig(CamusConfig):
+    # CAMUS's inputs. LQW and the bundled model are fixed: no fields.
+    runner_class: ClassVar[type[Runner[BaseModel]]] = CatnipRunner
+    guide_requirement: ClassVar[str] = "CATNIP requires a rooted binary guide tree."
+
+
 class SnaqConfig(GuidedNetworkConfig):
     # Any species tree: snaq! resolves polytomies and unroots its start tree itself.
     runner_class: ClassVar[type[Runner[BaseModel]]] = SnaqRunner
@@ -240,6 +247,7 @@ class MethodConfig(BaseModel):
     netcs: NetcsConfig | None = Field(None)
     camus: CamusConfig | None = Field(None)
     camus_bidirectional: CamusBidirectionalConfig | None = Field(None)
+    catnip: CatnipConfig | None = Field(None)
     snaq: SnaqConfig | None = Field(None)
 
     def get_enabled_configs(self) -> list[RunnableConfig]:
@@ -255,6 +263,7 @@ class MethodConfig(BaseModel):
             self.netcs,
             self.camus,
             self.camus_bidirectional,
+            self.catnip,
             self.snaq,
         ]
         return [f for f in fields if f is not None]
@@ -268,11 +277,12 @@ class ExperimentConfig(BaseModel):
 
     @model_validator(mode="after")
     def _match_camus_outgroup(self) -> "ExperimentConfig":
-        """:raises ValueError: if CAMUS roots on a taxon the simulation doesn't graft."""
+        """:raises ValueError: if CAMUS or CATNIP roots on a taxon the simulation doesn't graft."""
         m = self.methods
         for field, camus in (
             ("camus", m.camus),
             ("camus_bidirectional", m.camus_bidirectional),
+            ("catnip", m.catnip),
         ):
             if (
                 camus is not None
