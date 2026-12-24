@@ -51,7 +51,6 @@ Flag | Method
 -g | (g)ray & atkinson, self explanatory. See the [Glossary ]( README.md#glossary) for more details on GA.
 -q | Specify quartet mode. Only used if `-a` is specified. Relevant values should be either 10 or 11, check [here](https://github.com/xSeanliux/PCH-ASTRAL/blob/main/scripts/lib/getQuartets.py#L164-L168) for a description. 
 -b | Specify bipartition set. Deprecated and will always use MP4 and GA bipartition sets. **MAKE SURE YOU RUN GA AND MP4 FIRST BEFORE ASTRAL!**
--x | Make ASTRAL run in exact mode instead of heuristic mode.
 -f | Specify evolution factor. Must be a value within the `E_FACTORS` array. This is a scalar time multiplicative factor applied onto all characters, and is fixed at 0.8 for this studiy.
 -s | Specify polymorphism level. Must be a value within the `SETTINGS` array. It can take on one of three values: `no`, `low`, `high`. 
 -h | Specify homoplasy factor. Must be a value within the `H_FACTORS` array. This is $h$ and $h_{root}$ in Warnow et al.'s 2006 model [[2]](https://www.stat.berkeley.edu/users/evans/673.pdf).
