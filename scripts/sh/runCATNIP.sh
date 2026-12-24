@@ -1,7 +1,7 @@
 #!/bin/bash
 # CATNIP (CAMUS-LQW) network inference: --quartets plus one rooted guide tree in, one
 # network per k out. Writes CATNIP's raw <output>/CATNIP/networks/<name>.csv;
-# CatnipRunner.execute converts it to <name>.family.csv.
+# CatnipRunner.execute converts it to <name>.family.csv and CATNIP's pick, <name>.net.
 RUNID=""
 INPUT=""
 TREEOUTPUT=""

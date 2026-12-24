@@ -23,24 +23,30 @@ CATNIP_TO_COLUMN = {
     "Signed Quartet Gain": "signed_quartet_gain",
 }
 
+# `catnip.infer.choose`'s tie tolerance.
+GAIN_TOLERANCE = 1e-9
+
 
 def catnip_to_family(path: Path) -> pl.DataFrame:
     """The family of CATNIP's network CSV at `path`, one row per network.
 
-    Each row is CATNIP's best network for its k, so every row is `is_best`.
+    `is_best` is CATNIP's own output, by the rule of `catnip.infer.choose`: the
+    smallest k whose gain is within 1e-9 of the largest.
     """
     df = pl.read_csv(path, columns=list(CATNIP_TO_COLUMN)).rename(CATNIP_TO_COLUMN)
+    gain = pl.col("signed_quartet_gain")
+    best_k = df.filter(gain >= gain.max() - GAIN_TOLERANCE)["edges_added"].min()
     return df.select(
         "edges_added",
         "network_newick",
-        is_best=pl.lit(True),
+        is_best=pl.col("edges_added") == best_k,
         signed_quartet_gain="signed_quartet_gain",
     )
 
 
 @dataclass(frozen=True)
 class CatnipRunner(GuidedNetworkRunner["CatnipConfig"]):
-    """CATNIP (CAMUS-LQW): one guide tree in, one network family out.
+    """CATNIP (CAMUS-LQW): one guide tree in, one network out.
 
     `config` is the single-guide config.
     """
@@ -81,21 +87,24 @@ class CatnipRunner(GuidedNetworkRunner["CatnipConfig"]):
     def execute(
         self, runid: str, input_csv: Path, name: str, output_dir: Path, log_file: TextIO
     ) -> int:
-        """Run CATNIP, then convert its raw `<name>.csv` to the family CSV.
+        """Run CATNIP, then write the family CSV and CATNIP's pick from its raw CSV.
 
-        :returns: the exit code; the family is written only on 0.
+        :returns: the exit code; both are written only on 0.
         """
         write_quartets(self.config, input_csv, runid, print_quartets_for_catnip)
         returncode = super().execute(runid, input_csv, name, output_dir, log_file)
         if returncode == 0:
             family = self.get_group_estimate_path(output_dir, name)
-            catnip_to_family(family.with_name(f"{name}.csv")).write_csv(family)
+            df = catnip_to_family(family.with_name(f"{name}.csv"))
+            df.write_csv(family)
+            newick = df.filter("is_best")["network_newick"].item()
+            self.get_point_estimate_path(output_dir, name).write_text(newick + "\n")
         return returncode
 
     @staticmethod
-    def get_point_estimate_path(output_dir: Path, name: str) -> None:
-        # As CAMUS: picking k is analysis.
-        return None
+    def get_point_estimate_path(output_dir: Path, name: str) -> Path:
+        """CATNIP's pick: the family's `is_best` row."""
+        return output_dir / "CATNIP" / "networks" / f"{name}.net"
 
     @staticmethod
     def get_group_estimate_path(output_dir: Path, name: str) -> Path:

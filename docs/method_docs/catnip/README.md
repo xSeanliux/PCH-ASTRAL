@@ -18,7 +18,8 @@ Read from the pinned source (`catnip/evidence.py`, `catnip/infer.py`, `native/`)
   `(2p − 1) · N / 1000` of the topologies the added edges display, with N the total quartet
   count (the same for every set). Larger is better; unlikely topologies count against.
 - **Search:** CAMUS's dynamic programme, one network per k, stopping when the gain plateaus.
-- **Output:** rooted level-1 networks, topology only (no lengths, no γ).
+- **Output:** one network, the largest gain (smallest k if tied): rooted, level-1, topology only
+  (no lengths, no γ).
 
 ## How we run it
 
@@ -30,7 +31,7 @@ CatnipRunner.execute                            scripts/lib/inference/runners/ca
 │   └── run_catnip.py          → N.csv          scripts/py/run_catnip.py, in the bin/catnip venv
 │       ├── write_evidence     → weights        CATNIP 7cd58d4, bundled model
 │       └── camus-native                        CATNIP's solver, with `--method lqw`'s flags
-└── catnip_to_family           → N.family.csv
+└── catnip_to_family           → N.family.csv, N.net
 ```
 
 **Why not the `catnip` command:** it fails unless every 4-taxon set has a quartet. PCH
@@ -70,10 +71,9 @@ All are part of `config_hash`. Fixed choices, not configurable:
 
 ## Normalising to the network contract
 
-**Point estimate: none.** As CAMUS, picking k is analysis.
-
-CATNIP itself picks the largest gain, the family's last row in all 96 runs checked. It adds too many
-edges here: mean k = 5.7 on 12 datasets with no contact.
+**Point estimate: `N.net`, CATNIP's own output**, the family's `is_best` row. Same rule as
+`catnip.infer.choose`: the smallest k whose gain is within 1e-9 of the largest. The true k is
+never used.
 
 **Group estimate: `N.family.csv`, one row per k, k = 0 (the guide tree) included.**
 
@@ -81,12 +81,12 @@ edges here: mean k = 5.7 on 12 datasets with no contact.
 |---|---|
 | `edges_added` | k |
 | `network_newick` | as CATNIP wrote it |
-| `is_best` | true: each row is its k's best network |
+| `is_best` | true only on CATNIP's pick |
 | `signed_quartet_gain` | the objective; 0 at k = 0 |
 
 ## Scoring
 
-As CAMUS: `network-score` scores every row against the reference network. The output keeps
+`network-score` scores CATNIP's pick alone against the reference network. The output keeps
 the guide's root, so the outgroup check is skipped (`ROOTED_OUTPUT_METHODS`).
 
 ## Outputs
@@ -97,6 +97,7 @@ the guide's root, so the outgroup check is skipped (`ROOTED_OUTPUT_METHODS`).
 |---|---|---|
 | `N.csv` | `camus-native` | raw networks, one per k |
 | `N.log`, `N.branches.json`, `N.metrics.json` | `camus-native` | search log, added edges, timings |
+| `N.net` | `CatnipRunner.execute` | point estimate |
 | `N.family.csv` | `CatnipRunner.execute` | group estimate |
 
 The run log is at `<cond>/CATNIP/logs/N.log`.
@@ -109,17 +110,20 @@ At most 3.4 s per dataset for model and search on one thread, excluding quartet 
 ## Versus CAMUS
 
 `network_experiment`, `true_tree` guide, `PCH_W`, 12 datasets per h (replica 1 of trees
-1–12), scored at k = min(h, largest k):
+1–12), means. CATNIP is its own pick. CAMUS picks no k, so its largest is shown; neither
+uses the true h.
 
-| h | CATNIP FN | CATNIP FP | CAMUS FN | CAMUS FP |
+| h | CATNIP k | CATNIP FN / FP | CAMUS largest k | CAMUS FN / FP |
 |---|---|---|---|---|
-| 0 | 0.000 | 0.000 | 0.000 | 0.000 |
-| 1 | 0.172 | 0.049 | 0.176 | 0.209 |
-| 2 | 0.382 | 0.106 | 0.377 | 0.247 |
-| 3 | 0.498 | 0.133 | 0.509 | 0.293 |
+| 0 | 5.7 | 0.000 / 0.208 | 6.4 | 0.000 / 0.382 |
+| 1 | 5.2 | 0.161 / 0.172 | 6.3 | 0.166 / 0.364 |
+| 2 | 3.9 | 0.367 / 0.152 | 6.7 | 0.361 / 0.351 |
+| 3 | 4.6 | 0.492 / 0.171 | 6.3 | 0.503 / 0.360 |
 
-Weighting each set by its own quartet count instead of N gave FN within 0.002 and FP within
-0.02, so CATNIP's own weighting stays.
+CATNIP adds too many edges on average, most at h = 0.
+
+Weighting each set by its own quartet count instead of N gave, at k = min(h, largest k), FN
+within 0.002 and FP within 0.02, so CATNIP's own weighting stays.
 
 ## References
 

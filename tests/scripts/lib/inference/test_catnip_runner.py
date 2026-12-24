@@ -49,13 +49,27 @@ def test_catnip_to_family_renames_losslessly(tmp_path: Path):
     raw = tmp_path / "d.csv"
     raw.write_text(RAW_CSV)
     assert catnip_to_family(raw).rows() == [
-        (0, "((A,B),C);", True, 0.0),
+        (0, "((A,B),C);", False, 0.0),
         (1, NEWICK, True, 2.5),
     ]
 
 
+@pytest.mark.parametrize(
+    ("gains", "best_k"),
+    [([0, 2, 1], 1), ([0, 2, 2 + 1e-10], 1), ([0, 2, 2.1], 2), ([0], 0)],
+)
+def test_best_is_the_smallest_k_with_the_largest_gain(
+    tmp_path: Path, gains: list[float], best_k: int
+):
+    raw = tmp_path / "d.csv"
+    rows = "".join(f'{k},{g!r},"(A,B);"\n' for k, g in enumerate(gains))
+    raw.write_text(RAW_CSV.splitlines()[0] + "\n" + rows)
+    family = catnip_to_family(raw)
+    assert family.filter("is_best")["edges_added"].to_list() == [best_k]
+
+
 @pytest.mark.parametrize("returncode", [0, 1])
-def test_infer_writes_the_family_only_on_success(
+def test_infer_writes_the_estimates_only_on_success(
     quartet_input: Path, monkeypatch: pytest.MonkeyPatch, returncode: int
 ):
     out = quartet_input.parent
@@ -72,7 +86,7 @@ def test_infer_writes_the_family_only_on_success(
     assert family.exists() == (returncode == 0)
     assert (result.status is RunStatus.OK) == (returncode == 0)
     if returncode == 0:
-        assert result.point_estimate_newick == ""
+        assert result.point_estimate_newick == NEWICK
         assert result.group_estimate_path == str(family)
 
 
